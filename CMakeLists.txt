@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.16)
 project(HTTPServer LANGUAGES CXX)
 
@@ -14,6 +13,7 @@ add_executable(server
     src/server.cpp
     src/http_parser.cpp
     src/http_response.cpp
+    src/network.cpp
 )
 
 target_include_directories(server PRIVATE include)
@@ -65,3 +65,11 @@ endif()
 
 add_test(NAME test_http_response COMMAND test_http_response)
 
+# Тесты сети (Участник 2, Неделя 2)
+add_executable(test_network tests/test_network.cpp src/network.cpp)
+target_include_directories(test_network PRIVATE include)
+target_link_libraries(test_network PRIVATE Threads::Threads)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_network PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME NetworkTests COMMAND test_network)
