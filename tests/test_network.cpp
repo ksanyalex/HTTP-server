@@ -73,6 +73,18 @@ void test_read_write() {
         const char* message = "GET /test HTTP/1.1\r\nHost: localhost\r\n\r\n";
         NetworkServer::sendToSocket(client_fd, message, std::strlen(message));
 
+        // Ждём ответ от сервера перед закрытием сокета
+        char response_buffer[1024];
+        int bytes_read = NetworkServer::readFromSocket(client_fd, response_buffer, sizeof(response_buffer) - 1);
+
+        if (bytes_read > 0) {
+            response_buffer[bytes_read] = '\0';
+            std::string response(response_buffer);
+            if (response.find("200 OK") == std::string::npos) {
+                std::cerr << "Warning: unexpected response: " << response << std::endl;
+            }
+        }
+
         NetworkServer::closeSocket(client_fd);
     });
 
