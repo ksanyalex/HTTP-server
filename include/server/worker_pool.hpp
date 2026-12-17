@@ -1,40 +1,55 @@
+
 #pragma once
-#include <condition_variable>
+
+#include "server/mpmc_queue.hpp"
+
+#include <atomic>
 #include <cstddef>
 #include <functional>
 #include <mutex>
-#include <queue>
+#include <semaphore>
 #include <thread>
 #include <vector>
 
 namespace http_server {
 
-// Пул рабочих потоков: берёт задачи из очереди и выполняет
 class WorkerPool {
 public:
-    explicit WorkerPool(std::size_t threads_count);
+    using Handler = std::function<void(int)>;
+
+    WorkerPool(std::size_t threads_count, Handler handler,
+               std::size_t capacity = 1024);
+
     ~WorkerPool();
 
     WorkerPool(const WorkerPool&) = delete;
     WorkerPool& operator=(const WorkerPool&) = delete;
 
-    // Положить задачу в очередь
-    void submit(std::function<void()> task);
+    // One active submitter; false means ownership stays with caller.
+    bool submit(int client_fd);
 
-    // Остановить пул и дождаться завершения всех потоков
+    // Call only from outside worker threads.
     void stop();
 
-    // Сколько потоков в пуле
     std::size_t size() const { return workers_.size(); }
 
 private:
-    void workerLoop();
+    static constexpr unsigned Closed = 1;
+    static constexpr unsigned Submitting = 2;
 
+    static std::size_t participantCount(std::size_t threads,
+                                        std::size_t capacity);
+
+    void workerLoop(std::size_t slot);
+
+    MpmcQueue tasks_;
+    Handler handler_;
+
+    std::counting_semaphore<> ready_{0};
+    std::atomic<unsigned> state_{0};
+
+    std::mutex stop_mutex_;
     std::vector<std::thread> workers_;
-    std::queue<std::function<void()>> tasks_;
-    std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
 };
 
-}  // namespace http_server
+} // namespace http_server

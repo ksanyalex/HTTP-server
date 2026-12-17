@@ -179,3 +179,5 @@ endif()
 add_test(NAME test_mpmc_queue COMMAND test_mpmc_queue)
 
 set_tests_properties(test_mpmc_queue PROPERTIES TIMEOUT 180)
+
+set_tests_properties(WorkerPoolTests PROPERTIES TIMEOUT 60)
