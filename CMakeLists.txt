@@ -15,6 +15,7 @@ add_executable(server
     src/http_response.cpp
     src/network.cpp
     src/router.cpp
+    src/api_request.cpp
 )
 
 target_include_directories(server PRIVATE include)
@@ -88,3 +89,16 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 add_test(NAME test_router COMMAND test_router)
+
+add_executable(test_api_request
+    tests/test_api_request.cpp
+    src/api_request.cpp
+)
+
+target_include_directories(test_api_request PRIVATE include)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_api_request PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME test_api_request COMMAND test_api_request)
