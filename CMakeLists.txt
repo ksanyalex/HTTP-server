@@ -14,6 +14,7 @@ add_executable(server
     src/http_parser.cpp
     src/http_response.cpp
     src/network.cpp
+    src/router.cpp
 )
 
 target_include_directories(server PRIVATE include)
@@ -73,3 +74,17 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(test_network PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME NetworkTests COMMAND test_network)
+
+add_executable(test_router
+    tests/test_router.cpp
+    src/router.cpp
+    src/http_parser.cpp
+)
+
+target_include_directories(test_router PRIVATE include)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_router PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME test_router COMMAND test_router)
