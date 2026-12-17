@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.16)
 project(HTTPServer LANGUAGES CXX)
 
@@ -14,6 +15,9 @@ add_executable(server
     src/http_parser.cpp
     src/http_response.cpp
     src/network.cpp
+    src/router.cpp
+    src/api_request.cpp
+    src/api_response.cpp
 )
 
 target_include_directories(server PRIVATE include)
@@ -23,10 +27,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(server PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-# Тесты конфигурации (Участник 2, Неделя 1)
 enable_testing()
 
-add_executable(test_config tests/test_config.cpp src/config.cpp)
+# Тесты Config
+add_executable(test_config
+    tests/test_config.cpp
+    src/config.cpp
+)
+
 target_include_directories(test_config PRIVATE include)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -35,7 +43,7 @@ endif()
 
 add_test(NAME test_config COMMAND test_config)
 
-# Тесты HTTP-парсера (Участник 1, Неделя 2)
+# Тесты HTTP-парсера
 add_executable(test_http_parser
     tests/test_http_parser.cpp
     src/http_parser.cpp
@@ -49,7 +57,7 @@ endif()
 
 add_test(NAME test_http_parser COMMAND test_http_parser)
 
-# HTTP Response tests (Week 2)
+# Тесты HTTP Response
 add_executable(test_http_response
     tests/test_http_response.cpp
     src/http_response.cpp
@@ -58,36 +66,95 @@ add_executable(test_http_response
 target_include_directories(test_http_response PRIVATE include)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(test_http_response PRIVATE
-        -Wall -Wextra -Wpedantic
-    )
+    target_compile_options(test_http_response PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 add_test(NAME test_http_response COMMAND test_http_response)
 
-# Тесты сети (Участник 2, Неделя 2)
-add_executable(test_network tests/test_network.cpp src/network.cpp)
+# Тесты Network
+add_executable(test_network
+    tests/test_network.cpp
+    src/network.cpp
+)
+
 target_include_directories(test_network PRIVATE include)
 target_link_libraries(test_network PRIVATE Threads::Threads)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(test_network PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
 add_test(NAME NetworkTests COMMAND test_network)
 
-# WorkerPool tests (Week 4, Participant 2)
-add_executable(test_worker_pool tests/test_worker_pool.cpp src/worker_pool.cpp)
-target_include_directories(test_worker_pool PRIVATE include)
-target_link_libraries(test_worker_pool PRIVATE Threads::Threads)
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(test_worker_pool PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-add_test(NAME WorkerPoolTests COMMAND test_worker_pool)
+# Тесты Router
+add_executable(test_router
+    tests/test_router.cpp
+    src/router.cpp
+    src/http_parser.cpp
+)
 
-# ItemStore tests (Week 3, Participant 2)
-add_executable(test_item_store tests/test_item_store.cpp src/item_store.cpp)
+target_include_directories(test_router PRIVATE include)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_router PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME test_router COMMAND test_router)
+
+# Тесты API Request
+add_executable(test_api_request
+    tests/test_api_request.cpp
+    src/api_request.cpp
+)
+
+target_include_directories(test_api_request PRIVATE include)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_api_request PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME test_api_request COMMAND test_api_request)
+
+# Тесты API Response
+add_executable(test_api_response
+    tests/test_api_response.cpp
+    src/api_response.cpp
+)
+
+target_include_directories(test_api_response PRIVATE include)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_api_response PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME test_api_response COMMAND test_api_response)
+
+# Тесты ItemStore
+add_executable(test_item_store
+    tests/test_item_store.cpp
+    src/item_store.cpp
+)
+
 target_include_directories(test_item_store PRIVATE include)
 target_link_libraries(test_item_store PRIVATE Threads::Threads)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(test_item_store PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
 add_test(NAME ItemStoreTests COMMAND test_item_store)
+
+# Тесты WorkerPool
+add_executable(test_worker_pool
+    tests/test_worker_pool.cpp
+    src/worker_pool.cpp
+)
+
+target_include_directories(test_worker_pool PRIVATE include)
+target_link_libraries(test_worker_pool PRIVATE Threads::Threads)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_worker_pool PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_test(NAME WorkerPoolTests COMMAND test_worker_pool)
