@@ -18,6 +18,8 @@ add_executable(server
     src/router.cpp
     src/api_request.cpp
     src/api_response.cpp
+    src/api_handler.cpp
+    src/item_store.cpp
 )
 
 target_include_directories(server PRIVATE include)
