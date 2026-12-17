@@ -19,4 +19,4 @@ struct HttpRequest {
     bool keep_alive = true;
 };
 
-}  // namespace server
+}  // namespace http_server
