@@ -13,6 +13,8 @@ const char * reasonPhrase(int status) {
         case 400: return "Bad Request";
         case 404: return "Not Found";
         case 500: return "Internal Server Error";
+        case 405: return "Method Not Allowed";
+        case 409: return "Conflict";
         default: return "Unknown";
     }
 }
@@ -56,7 +58,7 @@ HttpResponse handleRequest(const HttpRequest& request) {
         response.body = R"({"error":"Not Found"})";
     } else if (request.method != "GET") {
         response.status = 405;
-        response.body = R"({"error":"method not allowed"})";
+        response.body = R"({"error":"Method Not Allowed"})";
         response.headers.emplace_back("Allow", "GET");
     } else {
         response.status = 200;
