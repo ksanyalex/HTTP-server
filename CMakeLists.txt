@@ -20,6 +20,7 @@ add_executable(server
     src/api_response.cpp
     src/api_handler.cpp
     src/item_store.cpp
+    src/worker_pool.cpp
 )
 
 target_include_directories(server PRIVATE include)
