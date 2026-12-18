@@ -35,9 +35,8 @@ def request(method, path, expected, body=None):
 
 
 async def client(item_id):
-    reader, writer = await asyncio.open_connection(
-        HOST, PORT
-    )
+    reader = None
+    writer = None
 
     body = b'{"delta":1}'
 
@@ -51,6 +50,12 @@ async def client(item_id):
 
     try:
         for _ in range(INCREMENTS):
+
+            if writer is None:
+                reader, writer = await asyncio.open_connection(
+                    HOST, PORT
+                )
+
             writer.write(message)
             await writer.drain()
 
@@ -69,9 +74,24 @@ async def client(item_id):
             await reader.readexactly(
                 int(fields["content-length"])
             )
+
+            connection_tokens = fields.get(
+                "connection", ""
+            ).lower().split(",")
+
+            if "close" in [
+                token.strip() for token in connection_tokens
+            ]:
+                writer.close()
+                await writer.wait_closed()
+
+                reader = None
+                writer = None
+
     finally:
-        writer.close()
-        await writer.wait_closed()
+        if writer is not None:
+            writer.close()
+            await writer.wait_closed()
 
 
 async def run_clients(item_id):

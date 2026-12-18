@@ -1,0 +1,27 @@
+Running 1m test @ http://127.0.0.1:18081/
+  4 threads and 100 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     4.24ms    5.46ms  27.50ms   78.75%
+    Req/Sec    44.47k     1.83k   47.96k    77.68%
+  Latency Distribution
+     50%   74.00us
+     75%    8.43ms
+     90%   13.50ms
+     99%   16.70ms
+  10625461 requests in 1.00m, 1.88GB read
+Requests/sec: 176789.38
+Transfer/sec:     31.96MB
+
+=== Benchmark results ===
+RPS: 176789.38
+p50: 0.074 ms
+p99: 16.703 ms
+p99.9: 18.704 ms
+HTTP errors: 0
+Connection errors: 0
+Read errors: 0
+Write errors: 0
+Timeouts: 0
+HTTP error rate: 0.0000%
+VmHWM:	  180084 kB
+VmRSS:	  180084 kB

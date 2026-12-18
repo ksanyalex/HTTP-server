@@ -1,0 +1,30 @@
+Running 1m test @ http://127.0.0.1:18081/items/1/increment
+  4 threads and 1000 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    41.10ms   51.88ms 300.14ms   78.52%
+    Req/Sec    50.62k     8.79k   70.49k    66.46%
+  Latency Distribution
+     50%    0.97ms
+     75%   81.81ms
+     90%  128.79ms
+     99%  157.07ms
+  12090249 requests in 1.00m, 1.72GB read
+  Socket errors: connect 0, read 0, write 0, timeout 7
+Requests/sec: 201419.62
+Transfer/sec:     29.39MB
+
+=== Benchmark results ===
+RPS: 201419.62
+p50: 0.968 ms
+p99: 157.070 ms
+p99.9: 165.314 ms
+HTTP errors: 0
+Connection errors: 0
+Read errors: 0
+Write errors: 0
+Timeouts: 7
+HTTP error rate: 0.0000%
+VmHWM:	    3572 kB
+VmRSS:	    3572 kB
+Final item:
+{"id":1,"name":"Item 1","value":12091248,"version":12091249}
