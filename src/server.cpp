@@ -3,6 +3,8 @@
 #include "server/network.hpp"
 #include "server/http_parser.hpp"
 #include "server/http_response.hpp"
+#include "server/api_handler.hpp"
+#include "server/item_store.hpp"
 
 #include <cerrno>
 #include <csignal>
@@ -75,7 +77,7 @@ bool sendAll(int fd, std::string_view data) {
     return true;
 }
 
-void handleClient(int fd) {
+void handleClient(int fd, ItemStore& store) {
     HttpParser parser;
     char buffer[4096];
 
@@ -93,7 +95,7 @@ void handleClient(int fd) {
         }
 
         if (result.status == ParseStatus::Complete) {
-            HttpResponse response = handleRequest(*result.request);
+            HttpResponse response = handleApiRequest(*result.request, store);
 
             if (stop_requested) {
                 response.keep_alive = false;
@@ -136,6 +138,7 @@ int Server::run() {
     setupSignals();
 
     NetworkServer network(config_.port);
+    ItemStore store;
 
     while (waitReadable(network.getServerSocket())) {
         int client_fd;
@@ -150,7 +153,7 @@ int Server::run() {
         }
 
         try {
-            handleClient(client_fd);
+            handleClient(client_fd, store);
         } catch (...) {
             NetworkServer::closeSocket(client_fd);
             throw;
