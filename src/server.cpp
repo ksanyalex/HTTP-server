@@ -17,6 +17,7 @@
 #include <thread>
 #include <fcntl.h>
 #include <poll.h>
+#include <cstddef>
 
 namespace http_server {
 namespace {
@@ -153,6 +154,9 @@ bool sendAll(int fd, std::string_view data) {
 }
 
 void handleClient(int fd, ItemStore& store) {
+    constexpr std::size_t kMaxRequestsPerConnection = 32;
+    std::size_t requests_handled = 0;
+
     HttpParser parser;
     char buffer[4096];
 
@@ -173,7 +177,10 @@ void handleClient(int fd, ItemStore& store) {
             HttpResponse response =
                 handleApiRequest(*result.request, store);
 
-            if (stopping()) {
+            ++requests_handled;
+
+            if (stopping() ||
+                requests_handled >= kMaxRequestsPerConnection) {
                 response.keep_alive = false;
             }
 
