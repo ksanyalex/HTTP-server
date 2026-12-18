@@ -1,0 +1,28 @@
+Running 1m test @ http://127.0.0.1:18081/health
+  4 threads and 1000 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    38.99ms   49.22ms 303.61ms   78.65%
+    Req/Sec    53.32k     5.98k   70.16k    71.92%
+  Latency Distribution
+     50%    4.84ms
+     75%   77.47ms
+     90%  122.26ms
+     99%  148.60ms
+  12734290 requests in 1.00m, 1.30GB read
+  Socket errors: connect 0, read 0, write 0, timeout 7
+Requests/sec: 212141.23
+Transfer/sec:     22.22MB
+
+=== Benchmark results ===
+RPS: 212141.23
+p50: 4.843 ms
+p99: 148.604 ms
+p99.9: 156.493 ms
+HTTP errors: 0
+Connection errors: 0
+Read errors: 0
+Write errors: 0
+Timeouts: 7
+HTTP error rate: 0.0000%
+VmHWM:	    3568 kB
+VmRSS:	    3568 kB
