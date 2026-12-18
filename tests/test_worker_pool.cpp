@@ -1,167 +1,225 @@
+
 #include "server/worker_pool.hpp"
 
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
-#include <mutex>
+#include <latch>
 #include <thread>
 #include <vector>
 
-using namespace http_server;
+using http_server::WorkerPool;
+
+void check(bool ok, const char* message) {
+    if (!ok) {
+        std::cerr << "FAILED: " << message << '\n';
+        std::exit(1);
+    }
+}
+
+void submitEventually(WorkerPool& pool, int value) {
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::seconds(10);
+
+    while (!pool.submit(value)) {
+        check(std::chrono::steady_clock::now() < deadline,
+              "Submit timeout");
+
+        std::this_thread::yield();
+    }
+}
 
 void test_basic_submit() {
-    std::cout << "Test 1: Basic submit..." << std::endl;
-
-    WorkerPool pool(4);
     std::atomic<int> counter{0};
 
+    WorkerPool pool(4, [&](int) {
+        counter.fetch_add(1);
+    });
+
     for (int i = 0; i < 100; ++i) {
-        pool.submit([&counter]() {
-            counter.fetch_add(1);
-        });
+        submitEventually(pool, i);
     }
 
     pool.stop();
 
-    if (counter.load() != 100) {
-        std::cerr << "Error: counter should be 100, got "
-                  << counter.load() << std::endl;
-        std::exit(1);
-    }
-
-    std::cout << "[OK] Basic submit test passed" << std::endl;
+    check(counter.load() == 100, "Basic submit");
 }
 
 void test_multiple_threads() {
-    std::cout << "Test 2: Multiple threads..." << std::endl;
+    constexpr int total = 1000;
 
-    WorkerPool pool(8);
     std::atomic<int> sum{0};
+    std::vector<std::atomic<int>> seen(total);
 
-    for (int i = 1; i <= 1000; ++i) {
-        pool.submit([&sum, i]() {
-            sum.fetch_add(i);
-        });
+    WorkerPool pool(8, [&](int value) {
+        check(value >= 1 && value <= total, "Task range");
+        check(seen[value - 1].fetch_add(1) == 0,
+              "Duplicate task");
+
+        sum.fetch_add(value);
+    }, 32);
+
+    for (int i = 1; i <= total; ++i) {
+        submitEventually(pool, i);
     }
 
     pool.stop();
 
-    // Сумма 1..1000 = 500500
-    if (sum.load() != 500500) {
-        std::cerr << "Error: sum should be 500500, got "
-                  << sum.load() << std::endl;
-        std::exit(1);
-    }
+    check(sum.load() == 500500, "Task sum");
 
-    std::cout << "[OK] Multiple threads test passed" << std::endl;
+    for (auto& count : seen) {
+        check(count.load() == 1, "Lost task");
+    }
 }
 
 void test_stop_twice() {
-    std::cout << "Test 3: Stop twice is safe..." << std::endl;
-
-    WorkerPool pool(2);
     std::atomic<int> counter{0};
-    pool.submit([&counter]() { counter.fetch_add(1); });
+
+    WorkerPool pool(2, [&](int) {
+        counter.fetch_add(1);
+    });
+
+    submitEventually(pool, 1);
+
     pool.stop();
-    pool.stop();  // второй раз не должен упасть или зависнуть
+    pool.stop();
 
-    if (counter.load() != 1) {
-        std::cerr << "Error: counter should be 1, got "
-                  << counter.load() << std::endl;
-        std::exit(1);
-    }
-
-    std::cout << "[OK] Stop twice test passed" << std::endl;
+    check(counter.load() == 1, "Stop twice");
 }
 
 void test_submit_after_stop() {
-    std::cout << "Test 4: Submit after stop is ignored..." << std::endl;
-
-    WorkerPool pool(2);
     std::atomic<int> counter{0};
 
-    pool.submit([&counter]() { counter.fetch_add(1); });
+    WorkerPool pool(2, [&](int) {
+        counter.fetch_add(1);
+    });
+
+    submitEventually(pool, 1);
+
     pool.stop();
-    pool.submit([&counter]() { counter.fetch_add(1); });  // должна игнорироваться
 
-    if (counter.load() != 1) {
-        std::cerr << "Error: counter should be 1, got "
-                  << counter.load() << std::endl;
-        std::exit(1);
-    }
-
-    std::cout << "[OK] Submit after stop test passed" << std::endl;
+    check(!pool.submit(2), "Reject after stop");
+    check(counter.load() == 1, "No tasks after stop");
 }
 
 void test_stop_waits_for_tasks() {
-    std::cout << "Test 5: Stop waits for tasks to finish..." << std::endl;
-
-    WorkerPool pool(2);
     std::atomic<int> counter{0};
 
-    // Задачи с задержкой
-    for (int i = 0; i < 5; ++i) {
-        pool.submit([&counter]() {
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            counter.fetch_add(1);
-        });
-    }
+    WorkerPool pool(2, [&](int) {
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(10));
 
-    pool.stop();  // должен дождаться выполнения всех задач
-
-    if (counter.load() != 5) {
-        std::cerr << "Error: counter should be 5, got "
-                  << counter.load() << std::endl;
-        std::exit(1);
-    }
-
-    std::cout << "[OK] Stop waits for tasks test passed" << std::endl;
-}
-
-void test_concurrent_submit_and_stop() {
-    std::cout << "Test 6: Concurrent submit and stop..." << std::endl;
-
-    WorkerPool pool(4);
-    std::atomic<int> counter{0};
-    std::atomic<bool> done{false};
-
-    // Один поток постоянно submit'ит задачи
-    std::thread submitter([&pool, &counter, &done]() {
-        while (!done.load()) {
-            pool.submit([&counter]() {
-                counter.fetch_add(1);
-            });
-        }
+        counter.fetch_add(1);
     });
 
-    // Даём поработать 50 мс
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    done.store(true);
-    submitter.join();
+    for (int i = 0; i < 5; ++i) {
+        submitEventually(pool, i);
+    }
 
     pool.stop();
 
-    // Просто проверяем, что не упало и не зависло, и что хотя бы часть задач выполнилась
-    if (counter.load() == 0) {
-        std::cerr << "Error: no tasks were executed" << std::endl;
-        std::exit(1);
+    check(counter.load() == 5, "Stop drains tasks");
+}
+
+void test_concurrent_submit_and_stop() {
+    std::atomic<int> accepted{0};
+    std::atomic<int> executed{0};
+    std::atomic<bool> done{false};
+
+    std::latch first(1);
+
+    WorkerPool pool(4, [&](int) {
+        executed.fetch_add(1);
+    }, 32);
+
+    std::thread submitter([&] {
+        submitEventually(pool, 0);
+        accepted.fetch_add(1);
+        first.count_down();
+
+        while (!done.load()) {
+            if (pool.submit(1)) {
+                accepted.fetch_add(1);
+            } else {
+                std::this_thread::yield();
+            }
+        }
+    });
+
+    first.wait();
+
+    std::this_thread::sleep_for(
+        std::chrono::milliseconds(20));
+
+    pool.stop();
+
+    done.store(true);
+    submitter.join();
+
+    check(accepted.load() == executed.load(),
+          "Concurrent stop loses tasks");
+
+    check(!pool.submit(2), "Closed pool");
+}
+
+void test_full_queue() {
+    std::latch entered(1);
+    std::latch release(1);
+
+    std::atomic<int> sum{0};
+
+    WorkerPool pool(1, [&](int value) {
+        if (value == 1) {
+            entered.count_down();
+            release.wait();
+        }
+
+        sum.fetch_add(value);
+    }, 2);
+
+    submitEventually(pool, 1);
+    entered.wait();
+
+    check(pool.submit(2), "First queued task");
+    check(pool.submit(3), "Second queued task");
+    check(!pool.submit(4), "Reject full queue");
+
+    release.count_down();
+
+    pool.stop();
+
+    check(sum.load() == 6, "Full queue drain");
+}
+
+void test_parallel_workers() {
+    std::latch entered(4);
+    std::latch release(1);
+
+    WorkerPool pool(4, [&](int) {
+        entered.count_down();
+        release.wait();
+    });
+
+    for (int i = 0; i < 4; ++i) {
+        submitEventually(pool, i);
     }
 
-    std::cout << "[OK] Concurrent submit and stop test passed (executed "
-              << counter.load() << " tasks)" << std::endl;
+    entered.wait();
+    release.count_down();
+
+    pool.stop();
 }
 
 int main() {
-    std::cout << "=== Running WorkerPool tests ===" << std::endl;
-
     test_basic_submit();
     test_multiple_threads();
     test_stop_twice();
     test_submit_after_stop();
     test_stop_waits_for_tasks();
     test_concurrent_submit_and_stop();
+    test_full_queue();
+    test_parallel_workers();
 
-    std::cout << "=== All WorkerPool tests passed ===" << std::endl;
-    return 0;
+    std::cout << "All WorkerPool tests passed\n";
 }

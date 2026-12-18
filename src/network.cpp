@@ -6,6 +6,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <iostream>
+#include <cerrno>
 
 namespace http_server {
 
@@ -51,20 +52,37 @@ NetworkServer::~NetworkServer() {
     }
 }
 
+
 int NetworkServer::acceptClient() {
     struct sockaddr_in client_address;
     socklen_t client_len = sizeof(client_address);
-    
-    int client_fd = accept(server_fd_, (struct sockaddr*)&client_address, &client_len);
+
+    int client_fd = accept(
+        server_fd_,
+        (struct sockaddr*)&client_address,
+        &client_len
+    );
+
     if (client_fd < 0) {
-        throw std::runtime_error("Failed to accept client connection");
+        if (errno == EINTR ||
+            errno == EAGAIN ||
+            errno == EWOULDBLOCK ||
+            errno == ECONNABORTED) {
+            return -1;
+        }
+
+        throw std::runtime_error(
+            "Failed to accept client connection");
     }
-    
-    std::cout << "Client connected: " << inet_ntoa(client_address.sin_addr) 
-              << ":" << ntohs(client_address.sin_port) << std::endl;
-    
+
+    std::cout << "Client connected: "
+              << inet_ntoa(client_address.sin_addr)
+              << ":" << ntohs(client_address.sin_port)
+              << std::endl;
+
     return client_fd;
 }
+
 
 int NetworkServer::readFromSocket(int socket_fd, char* buffer, size_t buffer_size) {
     ssize_t bytes_read = read(socket_fd, buffer, buffer_size);

@@ -20,6 +20,7 @@ add_executable(server
     src/api_response.cpp
     src/api_handler.cpp
     src/item_store.cpp
+    src/worker_pool.cpp
 )
 
 target_include_directories(server PRIVATE include)
@@ -160,3 +161,24 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 add_test(NAME WorkerPoolTests COMMAND test_worker_pool)
+
+
+# Тесты Lock-free MPMC Queue
+add_executable(test_mpmc_queue
+    tests/test_mpmc_queue.cpp
+)
+
+target_include_directories(test_mpmc_queue PRIVATE include)
+target_link_libraries(test_mpmc_queue PRIVATE Threads::Threads)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(test_mpmc_queue PRIVATE
+        -Wall -Wextra -Wpedantic
+    )
+endif()
+
+add_test(NAME test_mpmc_queue COMMAND test_mpmc_queue)
+
+set_tests_properties(test_mpmc_queue PROPERTIES TIMEOUT 180)
+
+set_tests_properties(WorkerPoolTests PROPERTIES TIMEOUT 60)
