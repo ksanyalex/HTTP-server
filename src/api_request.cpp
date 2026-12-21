@@ -56,6 +56,17 @@ bool parsePagination(std::string_view query, ApiInput& input) {
 }
 
 bool readInteger(const json& field, std::int64_t& value) {
+    if (field.is_string()) {
+        try {
+            const auto text = field.get<std::string>();
+            std::size_t pos = 0;
+
+            value = std::stoll(text, &pos);
+            return pos == text.size();
+        } catch (const std::exception&) {
+            return false;
+        }
+    }
     if (field.is_number_unsigned()) {
         const auto number = field.get<std::uint64_t>();
 
